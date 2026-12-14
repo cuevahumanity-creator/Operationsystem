@@ -31,7 +31,12 @@ button:focus-visible { outline: 2px solid var(--tinta); outline-offset: 3px; }
 button:disabled { opacity: .45; cursor: default; }
 #estado { grid-column: 1 / -1; min-height: 1.6em; margin: 6px 0 0; font: 400 14px/1.6 "JetBrains Mono", monospace; color: var(--suave); }
 #estado.mal { color: var(--error); }
-#aviso { grid-column: 1 / -1; margin: 0; max-width: 52ch; font: 400 14px/1.6 "JetBrains Mono", monospace; color: var(--error); }
+#modo { grid-column: 1 / -1; margin: 0; max-width: 56ch; font: 400 14px/1.6 "JetBrains Mono", monospace; color: var(--suave); }
+.enlace { font: 500 14px "JetBrains Mono", monospace; color: var(--cian); background: none; border: 0; padding: 0; min-height: 0; height: auto; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+#reproductor { position: fixed; inset: 0; background: #000; display: grid; place-items: center; }
+#reproductor video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+#vPlay { position: absolute; height: auto; padding: 18px 32px; }
+#vEst { position: absolute; left: 0; right: 0; bottom: 12%; margin: 0; text-align: center; font: 400 14px "JetBrains Mono", monospace; color: var(--suave); pointer-events: none; }
 .barra { grid-column: 1 / -1; height: 2px; background: var(--linea); overflow: hidden; visibility: hidden; }
 .barra i { display: block; height: 100%; width: 0; background: var(--cian); transition: width .25s linear; }
 .cargando .barra { visibility: visible; }
@@ -51,15 +56,15 @@ footer { font: 400 13px/1.6 "JetBrains Mono", monospace; color: var(--suave); ma
       <button id="entrar" type="submit">Entrar</button>
       <div class="barra" aria-hidden="true"><i id="hecho"></i></div>
       <p id="estado" role="status" aria-live="polite"></p>
-      <p id="aviso" hidden></p>
+      <p id="modo" hidden></p>
     </form>
   </div>
-  <footer>Tecnología CUEVA · tráiler ampliado de 12 minutos, con sonido. Pensado para un ordenador con Chrome o Edge: la primera vez tarda en preparar las escenas 3D. Durante el tráiler, F pone la pantalla completa.</footer>
+  <footer>Tecnología CUEVA · tráiler ampliado de 12 minutos, con sonido. En un ordenador se ve en 3D en tiempo real: tarda medio minuto en preparar las escenas y F pone la pantalla completa. En móvil y tableta se ve en vídeo.</footer>
 </main>
 <script>
 (function () {
   'use strict';
-  const C = {"sal": "eIibcHKfOpmO/3SZ9bh1zw==", "iter": 600000, "archivos": [{"f": "d/d655d4dc3ff13166.bin", "b": 2848423}, {"f": "d/9a7020e157e6ecb6.bin", "b": 15357286}], "indice": "oTNA7nBouM/KYkSuw5Nmkxv82NeBF+d07D8ISilUgwKiQGgxVXvrdVTDnzoqLG3E1PYogGQI/nEr8GyEQ8kSEig9qVehjr+lHHAdCL1A1qOF/zhmpUvwaZCcyqhJmpYbu9ux658yK5hePY7OZPf7S+nCQeM4/L0u2G2aIiO7DUK2nCqe7kRC0sJHuA=="};   // sal, iteraciones y archivos cifrados (tamaños para la barra)
+  const C = {"sal": "eIibcHKfOpmO/3SZ9bh1zw==", "iter": 600000, "archivos": [{"f": "d/df87ee1ef4d7b9cf.bin", "b": 2849136}, {"f": "d/9a7020e157e6ecb6.bin", "b": 15357286}], "video": true, "indice": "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"};   // sal, iteraciones y archivos cifrados (tamaños para la barra)
   const $ = id => document.getElementById(id), form = $('acceso'), inp = $('clave'), btn = $('entrar'), est = $('estado'), hecho = $('hecho');
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -87,21 +92,34 @@ footer { font: 400 13px/1.6 "JetBrains Mono", monospace; color: var(--suave); ma
   }
   let detenido = false; medir(); addEventListener('resize', medir); requestAnimationFrame(dibujar);
 
-  /* ---------- antes de entrar: ¿puede este equipo mover el tráiler? ---------- */
-  (function () {
-    const av = $('aviso'); let txt = '';
+  /* ---------- antes de entrar: ¿3D en tiempo real o vídeo? ---------- */
+  const Q = new URLSearchParams(location.search), hayVideo = !!C.video;
+  function diagnostico() {
+    const ua = navigator.userAgent, tactil = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
+    const ipad = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
+    if (tactil || ipad || /Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return 'estás en un móvil o una tableta';
+    if (navigator.deviceMemory && navigator.deviceMemory < 4) return 'este equipo tiene poca memoria para el 3D';
     try {
-      const gl = document.createElement('canvas').getContext('webgl2'), ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
-      const r = gl ? String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) : '';
-      if (!gl) txt = 'Este navegador no tiene WebGL 2: el tráiler no se podrá ver. Usa Chrome o Edge actualizados en un ordenador.';
-      else if (/swiftshader|llvmpipe|basic render|software/i.test(r)) txt = 'La aceleración gráfica del navegador está desactivada y el tráiler irá a tirones. Actívala en Configuración › Sistema › «Usar aceleración gráfica» y reinicia el navegador.';
-      const pierde = gl && gl.getExtension('WEBGL_lose_context'); if (pierde) pierde.loseContext();
-    } catch (e) { }
-    if (!txt && matchMedia('(pointer: coarse)').matches && Math.max(screen.width, screen.height) < 1300) txt = 'Estás en un móvil o una tableta. El tráiler es una escena 3D en tiempo real y está pensado para un ordenador: aquí puede no abrirse.';
-    if (txt) { av.textContent = txt; av.hidden = false; }
-  })();
+      const gl = document.createElement('canvas').getContext('webgl2');
+      if (!gl) return 'este navegador no tiene WebGL 2';
+      const ext = gl.getExtension('WEBGL_debug_renderer_info'), r = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+      const bien = !!gl.getExtension('EXT_color_buffer_float'), pierde = gl.getExtension('WEBGL_lose_context'); if (pierde) pierde.loseContext();
+      if (/swiftshader|llvmpipe|basic render|software/i.test(r)) return 'la aceleración gráfica del navegador está desactivada';
+      if (!bien) return 'la tarjeta gráfica no admite el formato de imagen del 3D';
+    } catch (e) { return 'no se pudo comprobar la tarjeta gráfica'; }
+    return '';
+  }
+  const motivo = diagnostico();
+  let modo = Q.has('3d') ? '3d' : (Q.has('video') || motivo) && hayVideo ? 'video' : '3d';
+  function pintarModo() {
+    const p = $('modo'); p.hidden = false; p.textContent = '';
+    const txt = modo === '3d' ? 'Se abrirá en 3D en tiempo real. ' + (motivo ? 'Ojo: ' + motivo + '. ' : '') : 'Se abrirá en vídeo' + (motivo ? ' porque ' + motivo : '') + '. ';
+    p.append(txt);
+    if (hayVideo) { const b = document.createElement('button'); b.type = 'button'; b.className = 'enlace'; b.textContent = modo === '3d' ? 'Ver en vídeo' : 'Probar en 3D'; b.onclick = () => { modo = modo === '3d' ? 'video' : '3d'; if (modo === '3d') empezarDescarga(); pintarModo(); }; p.append(b); }
+  }
+  pintarModo();
 
-  /* ---------- descarga anticipada: los archivos cifrados empiezan a bajar mientras se teclea ---------- */
+  /* ---------- descarga anticipada del 3D: los archivos cifrados empiezan a bajar mientras se teclea ---------- */
   const total = C.archivos.reduce((s, a) => s + a.b, 0), bajado = {};
   const progreso = () => Object.values(bajado).reduce((s, v) => s + v, 0) / total;
   function bajar(a) {
@@ -113,8 +131,9 @@ footer { font: 400 13px/1.6 "JetBrains Mono", monospace; color: var(--suave); ma
       return out;
     });
   }
-  const descargas = Promise.all(C.archivos.map(bajar));
-  descargas.catch(() => { });
+  let descargas = null;
+  const empezarDescarga = () => { if (!descargas) { descargas = Promise.all(C.archivos.map(bajar)); descargas.catch(() => { }); } return descargas; };
+  if (modo === '3d') empezarDescarga();
 
   /* ---------- descifrado ---------- */
   const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -130,7 +149,8 @@ footer { font: 400 13px/1.6 "JetBrains Mono", monospace; color: var(--suave); ma
 
   /* vigía que viaja con el tráiler: si algo falla al abrir o la tarjeta gráfica se queda sin memoria, lo dice en pantalla */
   function vigia() {
-    const m = t => { let d = document.getElementById('hcAviso'); if (!d) { d = document.createElement('div'); d.id = 'hcAviso'; d.setAttribute('role', 'alert'); d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99;padding:14px 20px;background:#F59E0B;color:#05070A;font:600 15px/1.5 Inter,system-ui,sans-serif'; (document.body || document.documentElement).appendChild(d); } d.textContent = t; };
+    const m = t => { let d = document.getElementById('hcAviso'); if (!d) { d = document.createElement('div'); d.id = 'hcAviso'; d.setAttribute('role', 'alert'); d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99;padding:14px 20px;background:#F59E0B;color:#05070A;font:600 15px/1.5 Inter,system-ui,sans-serif'; (document.body || document.documentElement).appendChild(d); } d.textContent = t;
+      if (window.HC_VIDEO) { const a = document.createElement('a'); a.href = location.pathname + '?video'; a.textContent = ' Ver el tráiler en vídeo'; a.style.cssText = 'color:#05070A;font-weight:800;margin-left:8px'; d.append(a); } };
     addEventListener('error', e => m('No se pudo abrir el tráiler (' + (e.message || e.type) + '). Recarga la página; si se repite, usa Chrome o Edge actualizados.'));
     addEventListener('unhandledrejection', e => m('No se pudo abrir el tráiler (' + ((e.reason && e.reason.message) || e.reason) + '). Recarga la página.'));
     document.addEventListener('webglcontextlost', () => m('La tarjeta gráfica se ha quedado sin memoria. Cierra otras pestañas o programas y recarga la página.'), true);
@@ -140,14 +160,17 @@ footer { font: 400 13px/1.6 "JetBrains Mono", monospace; color: var(--suave); ma
     ev.preventDefault(); if (ocupado) return;
     const codigo = inp.value.trim();
     if (codigo.length !== 6) { decir('El código tiene seis cifras.', true); inp.focus(); return; }
-    if (!window.crypto || !crypto.subtle || !window.DecompressionStream) { decir('Este navegador no puede abrir el tráiler. Usa Chrome o Edge actualizados.', true); return; }
+    if (!window.crypto || !crypto.subtle || (modo === '3d' && !window.DecompressionStream)) { decir('Este navegador no puede abrir el tráiler. Usa Chrome o Edge actualizados.', true); return; }
     ocupado = true; btn.disabled = true; decir('Comprobando el código…');
     let k, indice;
     try {
       k = await clave(codigo);
       indice = JSON.parse(new TextDecoder().decode(await abrir(k, b64(C.indice))));
     } catch (e) { ocupado = false; btn.disabled = false; decir('Ese código no es correcto.', true); inp.select(); return; }
+    try { sessionStorage.setItem('os_c', codigo); } catch (e) { }
     form.classList.add('cargando');
+    if (modo === 'video') { try { await verVideo(k, indice.video); } catch (e) { ocupado = false; btn.disabled = false; form.classList.remove('cargando'); decir('No se pudo abrir el vídeo (' + (e && e.message || e) + '). Recarga la página.', true); } return; }
+    empezarDescarga();
     const tic = setInterval(() => { const p = progreso(); hecho.style.width = (p * 100).toFixed(1) + '%'; if (p < 1) decir('Descargando el tráiler: ' + Math.floor(p * 100) + ' %'); }, 200);
     try {
       const datos = await descargas; clearInterval(tic); hecho.style.width = '100%';
@@ -157,7 +180,7 @@ footer { font: 400 13px/1.6 "JetBrains Mono", monospace; color: var(--suave); ma
       const medios = {};
       for (const [id, m] of Object.entries(indice.medios)) medios[id] = URL.createObjectURL(new Blob([porNombre[m.f]], { type: m.tipo }));
       let html = await inflar(porNombre[indice.codigo]);
-      html = html.replace('<!--HC_MEDIA_WEB-->', '<script>window.HC_MEDIA=' + JSON.stringify(medios) + ';<\/script><script>(' + vigia + ')();<\/script>');
+      html = html.replace('<!--HC_MEDIA_WEB-->', '<script>window.HC_MEDIA=' + JSON.stringify(medios) + ';window.HC_WEB=1;window.HC_VIDEO=' + (hayVideo ? 1 : 0) + ';<\/script><script>(' + vigia + ')();<\/script>');
       llena = 1; const t0 = performance.now();
       await new Promise(r => { const f = () => { llena = 1 + Math.min(1, (performance.now() - t0) / 450); if (llena >= 2 || quieto) r(); else requestAnimationFrame(f); }; f(); });
       detenido = true;
@@ -167,6 +190,72 @@ footer { font: 400 13px/1.6 "JetBrains Mono", monospace; color: var(--suave); ma
       decir('No se pudo descargar el tráiler (' + (e && e.message || e) + '). Recarga la página e inténtalo de nuevo.', true);
     }
   });
+
+  /* ---------- vídeo cifrado por fragmentos (móvil, tableta, equipos sin gráfica) ----------
+     MediaSource (o ManagedMediaSource en iPhone): cada fragmento de 4 s se descarga, se descifra y se añade mientras se ve;
+     se mantienen unos 40 s por delante y se libera lo ya visto. Sin MediaSource: se descarga entero y se reproduce. */
+  async function verVideo(k, V) {
+    if (!V) throw new Error('no hay vídeo publicado');
+    detenido = true;
+    document.body.innerHTML = '<div id="reproductor"><video id="vid" controls playsinline preload="auto"></video><button id="vPlay" type="button" hidden>Reproducir el tráiler</button><p id="vEst" role="status" aria-live="polite">Cargando el vídeo…</p></div>';
+    const vid = $('vid'), vEst = $('vEst'), vPlay = $('vPlay');
+    vid.disableRemotePlayback = true;
+    const traer = async f => { const r = await fetch(f, { cache: 'force-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status); return abrir(k, new Uint8Array(await r.arrayBuffer())); };
+    const arrancar = () => vid.play().then(() => { vPlay.hidden = true; }).catch(() => { vPlay.hidden = false; vPlay.focus(); });
+    vPlay.onclick = () => { vPlay.hidden = true; vid.play(); };
+    vid.addEventListener('playing', () => { vEst.hidden = true; });
+    vid.addEventListener('waiting', () => { vEst.hidden = false; vEst.textContent = 'Cargando…'; });
+    const MS = window.ManagedMediaSource || window.MediaSource;
+    if (!MS || !MS.isTypeSupported(V.codec)) {
+      // sin MediaSource: descarga completa (init + fragmentos = un MP4 fragmentado válido)
+      const partes = [await traer(V.init)];
+      for (let i = 0; i < V.segs.length; i++) { partes.push(await traer(V.segs[i].f)); vEst.textContent = 'Descargando el vídeo: ' + Math.floor((i + 1) / V.segs.length * 100) + ' %'; }
+      vid.src = URL.createObjectURL(new Blob(partes, { type: 'video/mp4' })); vEst.hidden = true; arrancar(); return;
+    }
+    const ms = new MS(); vid.src = URL.createObjectURL(ms);
+    await new Promise(r => ms.addEventListener('sourceopen', r, { once: true }));
+    ms.duration = V.dur; const sb = ms.addSourceBuffer(V.codec), S = V.segs;
+    const op = f => new Promise((res, rej) => {
+      const ok = () => { sb.removeEventListener('error', mal); res(); }, mal = () => { sb.removeEventListener('updateend', ok); rej(new Error('fragmento no válido')); };
+      sb.addEventListener('updateend', ok, { once: true }); sb.addEventListener('error', mal, { once: true });
+      try { f(); } catch (e) { sb.removeEventListener('updateend', ok); sb.removeEventListener('error', mal); rej(e); }
+    });
+    const poner = buf => op(() => sb.appendBuffer(buf)), quitar = (a, b) => b - a > 1 ? op(() => sb.remove(a, b)) : Promise.resolve();
+    const delante = t => { const B = sb.buffered; for (let i = 0; i < B.length; i++) if (B.start(i) <= t + 0.2 && B.end(i) > t) return B.end(i) - t; return 0; };
+    const indice = t => { let i = 0; while (i < S.length - 1 && S[i].t + S[i].d <= t) i++; return i; };
+    await poner(await traer(V.init));
+    let sig = 0, gen = 0, ocup = false;
+    async function bomba() {
+      if (ocup) return; ocup = true;
+      try {
+        let g = gen;
+        while (sig < S.length) {
+          const ct = vid.currentTime, ad = delante(ct);
+          if (ad > 40 || S[sig].t > ct + 45) break;
+          if ('streaming' in ms && !ms.streaming && ad > 10) break;
+          const buf = await traer(S[sig].f);
+          if (g !== gen) { g = gen; continue; }
+          const B = sb.buffered; if (B.length && vid.currentTime - B.start(0) > 40) await quitar(B.start(0), vid.currentTime - 15);
+          try { await poner(buf); } catch (e) { if (sb.buffered.length) await quitar(sb.buffered.start(0), Math.max(sb.buffered.start(0), vid.currentTime - 3)); await poner(buf); }
+          if (g !== gen) { g = gen; continue; }
+          sig++;
+        }
+        if (sig >= S.length && ms.readyState === 'open' && !sb.updating) ms.endOfStream();
+      } catch (e) {
+        vEst.hidden = false; vEst.textContent = 'Se cortó la descarga (' + (e && e.message || e) + '). Reintentando…';
+        setTimeout(() => { ocup = false; bomba(); }, 2000); return;
+      }
+      ocup = false;
+    }
+    vid.addEventListener('timeupdate', bomba);
+    vid.addEventListener('seeking', () => { if (delante(vid.currentTime) < 0.5) { gen++; sig = indice(vid.currentTime); } bomba(); });
+    ms.addEventListener('startstreaming', bomba);
+    await bomba();
+    arrancar();
+  }
+
+  // vuelta desde el 3D con ?video (o ?3d): el código ya se dio en esta pestaña
+  try { const c = sessionStorage.getItem('os_c'); if (c && (Q.has('video') || Q.has('3d'))) { inp.value = c; requestAnimationFrame(() => form.requestSubmit ? form.requestSubmit() : btn.click()); } } catch (e) { }
 })();
 </script>
 </body>
