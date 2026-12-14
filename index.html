@@ -31,6 +31,7 @@ button:focus-visible { outline: 2px solid var(--tinta); outline-offset: 3px; }
 button:disabled { opacity: .45; cursor: default; }
 #estado { grid-column: 1 / -1; min-height: 1.6em; margin: 6px 0 0; font: 400 14px/1.6 "JetBrains Mono", monospace; color: var(--suave); }
 #estado.mal { color: var(--error); }
+#aviso { grid-column: 1 / -1; margin: 0; max-width: 52ch; font: 400 14px/1.6 "JetBrains Mono", monospace; color: var(--error); }
 .barra { grid-column: 1 / -1; height: 2px; background: var(--linea); overflow: hidden; visibility: hidden; }
 .barra i { display: block; height: 100%; width: 0; background: var(--cian); transition: width .25s linear; }
 .cargando .barra { visibility: visible; }
@@ -50,6 +51,7 @@ footer { font: 400 13px/1.6 "JetBrains Mono", monospace; color: var(--suave); ma
       <button id="entrar" type="submit">Entrar</button>
       <div class="barra" aria-hidden="true"><i id="hecho"></i></div>
       <p id="estado" role="status" aria-live="polite"></p>
+      <p id="aviso" hidden></p>
     </form>
   </div>
   <footer>Tecnología CUEVA · tráiler ampliado de 12 minutos, con sonido. Pensado para un ordenador con Chrome o Edge: la primera vez tarda en preparar las escenas 3D. Durante el tráiler, F pone la pantalla completa.</footer>
@@ -57,7 +59,7 @@ footer { font: 400 13px/1.6 "JetBrains Mono", monospace; color: var(--suave); ma
 <script>
 (function () {
   'use strict';
-  const C = {"sal": "eIibcHKfOpmO/3SZ9bh1zw==", "iter": 600000, "archivos": [{"f": "d/0daf812c39664b13.bin", "b": 2848193}, {"f": "d/9a7020e157e6ecb6.bin", "b": 15357286}], "indice": "VUXqbcW+1MSVs1cicU23rl8/0a14s+M/Ou4KnAUql880ZE5TFMCNoR16pQH4Dq4/7mIK14WUI1wJfht0puME9nX4HAwlxGLNTPz22HkI5jLgRpOCvldeGzI2chY8te7ly9HhLlLewTx4qMZCmSGgm/N8p9ABzi2bCoPN9iy7k9jYFKHsvpWHoodGfw=="};   // sal, iteraciones y archivos cifrados (tamaños para la barra)
+  const C = {"sal": "eIibcHKfOpmO/3SZ9bh1zw==", "iter": 600000, "archivos": [{"f": "d/d655d4dc3ff13166.bin", "b": 2848423}, {"f": "d/9a7020e157e6ecb6.bin", "b": 15357286}], "indice": "oTNA7nBouM/KYkSuw5Nmkxv82NeBF+d07D8ISilUgwKiQGgxVXvrdVTDnzoqLG3E1PYogGQI/nEr8GyEQ8kSEig9qVehjr+lHHAdCL1A1qOF/zhmpUvwaZCcyqhJmpYbu9ux658yK5hePY7OZPf7S+nCQeM4/L0u2G2aIiO7DUK2nCqe7kRC0sJHuA=="};   // sal, iteraciones y archivos cifrados (tamaños para la barra)
   const $ = id => document.getElementById(id), form = $('acceso'), inp = $('clave'), btn = $('entrar'), est = $('estado'), hecho = $('hecho');
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -84,6 +86,20 @@ footer { font: 400 13px/1.6 "JetBrains Mono", monospace; color: var(--suave); ma
     if (!detenido) requestAnimationFrame(dibujar);
   }
   let detenido = false; medir(); addEventListener('resize', medir); requestAnimationFrame(dibujar);
+
+  /* ---------- antes de entrar: ¿puede este equipo mover el tráiler? ---------- */
+  (function () {
+    const av = $('aviso'); let txt = '';
+    try {
+      const gl = document.createElement('canvas').getContext('webgl2'), ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
+      const r = gl ? String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) : '';
+      if (!gl) txt = 'Este navegador no tiene WebGL 2: el tráiler no se podrá ver. Usa Chrome o Edge actualizados en un ordenador.';
+      else if (/swiftshader|llvmpipe|basic render|software/i.test(r)) txt = 'La aceleración gráfica del navegador está desactivada y el tráiler irá a tirones. Actívala en Configuración › Sistema › «Usar aceleración gráfica» y reinicia el navegador.';
+      const pierde = gl && gl.getExtension('WEBGL_lose_context'); if (pierde) pierde.loseContext();
+    } catch (e) { }
+    if (!txt && matchMedia('(pointer: coarse)').matches && Math.max(screen.width, screen.height) < 1300) txt = 'Estás en un móvil o una tableta. El tráiler es una escena 3D en tiempo real y está pensado para un ordenador: aquí puede no abrirse.';
+    if (txt) { av.textContent = txt; av.hidden = false; }
+  })();
 
   /* ---------- descarga anticipada: los archivos cifrados empiezan a bajar mientras se teclea ---------- */
   const total = C.archivos.reduce((s, a) => s + a.b, 0), bajado = {};
@@ -112,6 +128,13 @@ footer { font: 400 13px/1.6 "JetBrains Mono", monospace; color: var(--suave); ma
   function decir(txt, mal) { est.textContent = txt; est.classList.toggle('mal', !!mal); inp.setAttribute('aria-invalid', mal ? 'true' : 'false'); }
   inp.addEventListener('input', () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 6); if (est.classList.contains('mal')) decir(''); });
 
+  /* vigía que viaja con el tráiler: si algo falla al abrir o la tarjeta gráfica se queda sin memoria, lo dice en pantalla */
+  function vigia() {
+    const m = t => { let d = document.getElementById('hcAviso'); if (!d) { d = document.createElement('div'); d.id = 'hcAviso'; d.setAttribute('role', 'alert'); d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99;padding:14px 20px;background:#F59E0B;color:#05070A;font:600 15px/1.5 Inter,system-ui,sans-serif'; (document.body || document.documentElement).appendChild(d); } d.textContent = t; };
+    addEventListener('error', e => m('No se pudo abrir el tráiler (' + (e.message || e.type) + '). Recarga la página; si se repite, usa Chrome o Edge actualizados.'));
+    addEventListener('unhandledrejection', e => m('No se pudo abrir el tráiler (' + ((e.reason && e.reason.message) || e.reason) + '). Recarga la página.'));
+    document.addEventListener('webglcontextlost', () => m('La tarjeta gráfica se ha quedado sin memoria. Cierra otras pestañas o programas y recarga la página.'), true);
+  }
   let ocupado = false;
   form.addEventListener('submit', async ev => {
     ev.preventDefault(); if (ocupado) return;
@@ -134,7 +157,7 @@ footer { font: 400 13px/1.6 "JetBrains Mono", monospace; color: var(--suave); ma
       const medios = {};
       for (const [id, m] of Object.entries(indice.medios)) medios[id] = URL.createObjectURL(new Blob([porNombre[m.f]], { type: m.tipo }));
       let html = await inflar(porNombre[indice.codigo]);
-      html = html.replace('<!--HC_MEDIA_WEB-->', '<script>window.HC_MEDIA=' + JSON.stringify(medios) + ';<\/script>');
+      html = html.replace('<!--HC_MEDIA_WEB-->', '<script>window.HC_MEDIA=' + JSON.stringify(medios) + ';<\/script><script>(' + vigia + ')();<\/script>');
       llena = 1; const t0 = performance.now();
       await new Promise(r => { const f = () => { llena = 1 + Math.min(1, (performance.now() - t0) / 450); if (llena >= 2 || quieto) r(); else requestAnimationFrame(f); }; f(); });
       detenido = true;
